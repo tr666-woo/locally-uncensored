@@ -61,6 +61,7 @@ import { useRemoteStore } from '../../stores/remoteStore'
 import { modelDisplayLabel } from '../../lib/model-label'
 import { MONOGRAM, MONOGRAM_INVERT } from '../layout/brand'
 import { useMentionRoot } from '../../hooks/useMentionRoot'
+import { ChatVoiceControls } from './ChatVoiceControls'
 
 /** Was die Eingangsseite sagt und anbietet, je nach Lage. */
 interface Landing {
@@ -320,6 +321,7 @@ export function ChatView() {
 
   return (
     <div className="h-full flex flex-col min-w-0">
+      <ChatVoiceControls />
       {/* One composer, two places. The landing state used to render a logo and
           nothing else, so the screen you arrive on had no input field at all.
           sendMessage creates the conversation when none is active (useChat.ts),

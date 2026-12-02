@@ -55,6 +55,8 @@ export interface VoiceHistoryOptions {
   memoryScope?: string
   /** Replaced in tests. */
   extract?: typeof extractMemoriesFromPair
+  /** A pre-existing chat must not be deleted when the user starts and stops without speaking. */
+  deleteWhenEmpty?: boolean
 }
 
 export class VoiceHistory {
@@ -62,6 +64,7 @@ export class VoiceHistory {
   private readonly modelId: string
   private readonly memoryScope: string | undefined
   private readonly extract: typeof extractMemoriesFromPair
+  private readonly deleteWhenEmpty: boolean
   private answer: OpenAnswer | null = null
   /** Which answer a tool call was drawn in, by the call's id. */
   private readonly callHome = new Map<string, OpenAnswer>()
@@ -80,6 +83,7 @@ export class VoiceHistory {
     this.modelId = options.modelId
     this.memoryScope = options.memoryScope
     this.extract = options.extract ?? extractMemoriesFromPair
+    this.deleteWhenEmpty = options.deleteWhenEmpty ?? true
   }
 
   /** A sentence of the user that speech recognition has settled on. */
@@ -179,7 +183,7 @@ export class VoiceHistory {
     this.finished = true
     const store = useChatStore.getState()
     if (!this.wrote) {
-      store.deleteConversation(this.conversationId)
+      if (this.deleteWhenEmpty) store.deleteConversation(this.conversationId)
       return
     }
     const user = this.userWords.join('\n').slice(-DIGEST_CHARS)

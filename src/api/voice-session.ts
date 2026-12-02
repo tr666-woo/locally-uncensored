@@ -567,18 +567,26 @@ export async function startVoiceSession(): Promise<void> {
       useSettingsStore.getState().activePersonaId,
       settings.personasEnabled !== false,
     )
-    const conversationId = chat.createConversation(activeModel!, voicePersona?.prompt ?? '')
-    if (voicePersona) {
-      // The record speaks as the same persona, so its Plugins menu and any
-      // later typed message in it say what Voice spoke as.
+    // A voice session started from Chat belongs to that conversation. The
+    // standalone Voice surface still creates a new conversation when there
+    // is no active chat. This keeps spoken turns beside typed turns and lets
+    // the user switch freely between voice and keyboard in the same thread.
+    const reusingConversation = !!shown
+    const conversationId = shown ?? chat.createConversation(activeModel!, voicePersona?.prompt ?? '')
+    if (voicePersona && !reusingConversation) {
       if (voicePersona.persona) useChatStore.getState().setConversationPersona(conversationId, voicePersona.persona)
       useChatStore.getState().setConversationPersonaEnabled(conversationId, true)
     }
-    // The new conversation is the session's record, not a place the user
-    // asked to go. Whatever chat was open stays open.
-    useChatStore.getState().setActiveConversation(shown)
+    // If Chat was on its landing page, make the newly-created voice thread
+    // the active chat. Otherwise leave the selected conversation selected.
+    useChatStore.getState().setActiveConversation(conversationId)
     const conversation = useChatStore.getState().conversations.find((c) => c.id === conversationId)
-    session.history = new VoiceHistory({ conversationId, modelId: voiceModelRecord(brain.providerId, brain.llm.model), memoryScope: conversation?.memoryScope })
+    session.history = new VoiceHistory({
+      conversationId,
+      modelId: voiceModelRecord(brain.providerId, brain.llm.model),
+      memoryScope: conversation?.memoryScope,
+      deleteWhenEmpty: !reusingConversation,
+    })
 
     let workspace = voiceWorkspace()
     // A remembered folder is asked, not believed: one the file jail no longer
